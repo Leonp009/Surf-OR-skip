@@ -1,0 +1,92 @@
+<script>
+{
+const D = __DATA__, M = __META__;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const arrow = (deg, col) => `<svg class="arrow" viewBox="0 0 24 24"><g transform="rotate(${deg + 180} 12 12)"><path d="M12 3 L18 15 L12 12 L6 15 Z" fill="${col}"/></g></svg>`;
+const ringCol = s => s >= 60 ? "#14b8a6" : s >= 35 ? "#f5b544" : "#f97362";
+$("sos-upd").textContent = "Updated " + M.updated;
+
+let mode = "surf", cur = 0;
+const K = d => mode === "kite";
+const ok = d => K() ? d.kite : d.surf;
+const sc = d => K() ? d.kscore : d.score;
+const word = d => ok(d) ? (K() ? "KITE" : "SURF") : "SKIP";
+
+function strip(sel) {
+  $("sos-strip").innerHTML = D.map((d, i) => `
+    <button class="d ${i === sel ? "on" : ""}" data-i="${i}">
+      <b>${esc(i === 0 ? "Today" : d.short)}</b><div class="n">${esc(d.day)}</div>
+      <span class="v ${ok(d) ? "surfbg" : "skipbg"}">${word(d)} ${sc(d)}%</span>
+    </button>`).join("");
+  $("sos-strip").querySelectorAll(".d").forEach(b => b.onclick = () => show(+b.dataset.i));
+}
+
+function chart(d) {
+  const W = Math.max(320, $("sos-chart").clientWidth || 900), H = W < 600 ? 220 : 260, L = 48, R = 12, T = 14, B = 34;
+  const hs = d.hours, n = hs.length;
+  const a = K() ? "akn" : "app", b = K() ? "kn" : "model", lo = K() ? M.kmin : M.lo, hi = K() ? M.kmax : M.hi, unit = K() ? " kn" : " m";
+  const max = Math.max(hi * 1.1, ...hs.map(h => Math.max(h[a], h[b]))) * 1.05;
+  const stepY = K() ? 10 : 0.5;
+  const x = i => L + (n === 1 ? 0 : i * (W - L - R) / (n - 1));
+  const y = v => T + (1 - v / max) * (H - T - B);
+  const line = k => hs.map((h, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(h[k]).toFixed(1)}`).join("");
+  let g = `<rect x="${L}" y="${y(Math.min(hi, max))}" width="${W - L - R}" height="${y(lo) - y(Math.min(hi, max))}" fill="#cfeee9"/>`;
+  for (let v = 0; v <= max; v += stepY) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3edf0"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="#5d7385">${K() ? v : v.toFixed(1)}${unit}</text>`;
+  const step = W < 600 ? 6 : 3;
+  hs.forEach((h, i) => { if (h.h % step === 0) g += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#5d7385">${String(h.h).padStart(2, "0")}:00</text>`; });
+  g += `<path d="${line(a)}" fill="none" stroke="#f97362" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+  g += `<path d="${line(b)}" fill="none" stroke="#14b8a6" stroke-width="3.5" stroke-linejoin="round"/>`;
+  hs.forEach((h, i) => g += `<circle cx="${x(i)}" cy="${y(h[b])}" r="3.5" fill="#14b8a6"><title>${String(h.h).padStart(2,"0")}:00 · ${K() ? `model ${h.kn} kn · app ${h.akn} kn · gusts ${h.gkn} kn · rating ${h.kscore}%` : `model ${h.model} m · app ${h.app} m · rating ${h.score}%`}</title></circle>`);
+  $("sos-ctitle").textContent = K() ? "Wind through the day" : "Wave height through the day";
+  $("sos-cnote").textContent = K() ? `My wind model vs the app, per hour. The shaded band is my kite range (${M.kmin}–${M.kmax} knots).` : "My model vs the app, per hour. The shaded band is surfable wave height.";
+  $("sos-legend").innerHTML = K()
+    ? `<span><i style="background:#14b8a6"></i>My model</span><span><i style="background:#f97362"></i>App</span><span><i style="background:#cfeee9;height:10px"></i>Kite zone</span>`
+    : `<span><i style="background:#14b8a6"></i>My model</span><span><i style="background:#f97362"></i>App</span><span><i style="background:#cfeee9;height:10px"></i>Surf zone</span>`;
+  $("sos-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hourly forecast chart">${g}</svg>`;
+}
+
+function show(i) {
+  cur = i; const d = D[i]; strip(i);
+  const s = sc(d), C = 2 * Math.PI * 56, off = C * (1 - s / 100);
+  const offshoreKite = K() && d.kdir_type === "offshore";
+  $("sos-hero").innerHTML = `
+    <div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="#e8f1f3" stroke-width="14"/>
+      <circle cx="66" cy="66" r="56" fill="none" stroke="${ringCol(s)}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg>
+      <div class="pct"><div>${s}%<small>${K() ? "kite" : "surf"} rating</small></div></div></div>
+    <div>
+      <div class="date">${esc(d.label)}</div>
+      <div class="verdict" style="color:${ok(d) ? "#0f9488" : "#e5533f"}">${word(d)}</div>
+      <div class="rec">${esc(K() ? d.ktext : d.text)}</div>
+      <div class="tags">${offshoreKite ? `<span class="tag warn">Offshore wind: unsafe for kiting</span>` : ""}<span class="tag">Forecast confidence: ${esc(d.confidence)}</span><span class="tag">Daylight hours, 09:00–18:00</span></div>
+    </div>`;
+  const diff = Math.round((d.app - d.model) * 100);
+  const water = d.model < 0.5 ? "Flat water" : d.model < 1.2 ? "Small chop / waves" : "Proper waves";
+  const items = K() ? [
+    ["Wind, my model (best window)", `${arrow(d.kdir, offshoreKite ? "#f97362" : "#14b8a6")}${d.kwind}<span>kn</span>`, `From ${esc(d.kdir_name)}, ${esc(d.kdir_type)}`],
+    ["Gusts", `${d.kgust}<span>kn</span>`, d.kgust - d.kwind > 10 ? "Very gusty" : "Fairly steady"],
+    ["Kite size", `${esc(d.ksize)}`, "Rough guide for a rider of about 75 kg"],
+    ["Water (my model)", `${d.model.toFixed(2)}<span>m</span>`, water],
+    ["Air pressure", `${d.pressure}<span>hPa</span>`, d.pressure < 1005 ? "Low: unsettled weather" : "Stable weather"],
+  ] : [
+    ["Wave height (my model)", `${d.model.toFixed(2)}<span>m</span>`, `The app says ${d.app.toFixed(2)} m (${diff >= 0 ? "+" : ""}${diff} cm)`],
+    ["Wave period", `${d.period}<span>s</span>`, d.period >= 6 ? "Longer, cleaner swell" : "Short, choppy wind waves"],
+    ["Waves from", `${arrow(d.wave_dir, "#0f5c7a")}${esc(d.wave_name)}`, `${d.wave_dir}°`],
+    ["Wind", `${arrow(d.wind_dir, d.wind < M.maxwind ? "#14b8a6" : "#f97362")}${d.wind}<span>m/s</span>`, `From ${esc(d.wind_name)}, ${esc(d.wind_type)}`],
+    ["Air pressure", `${d.pressure}<span>hPa</span>`, d.pressure < 1005 ? "Low: unsettled weather" : "Stable weather"],
+  ];
+  $("sos-grid").innerHTML = items.map(([k, v, s2]) => `<div class="m"><div class="k">${k}</div><div class="val">${v}</div><div class="sub">${s2}</div></div>`).join("");
+  chart(d);
+}
+document.querySelectorAll("#sos .mode").forEach(b => b.onclick = () => {
+  mode = b.dataset.m;
+  document.body.classList.toggle("kitecur", mode === "kite");
+  document.querySelectorAll("#sos .mode").forEach(x => x.classList.toggle("on", x === b));
+  show(cur);
+});
+window.addEventListener("resize", () => D.length && chart(D[cur]));
+if (D.length) show(0); else $("sos-hero").textContent = "No forecast data available.";
+}
+</script>
+
+</body></html>
