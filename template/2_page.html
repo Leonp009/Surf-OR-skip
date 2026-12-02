@@ -1,0 +1,78 @@
+<div id="sos">
+  <div class="top">
+    <div><h1>Surf or Skip · Koksijde</h1><p id="sos-upd"></p><p style="margin-top:6px"><a class="jump" href="#how">How does it work?</a></p></div>
+    <div class="modes"><button class="mode on" data-m="surf">Surf</button><button class="mode" data-m="kite">Kite</button></div>
+  </div>
+  <div class="strip" id="sos-strip"></div>
+  <div class="body">
+    <div class="card hero" id="sos-hero"></div>
+    <div class="grid" id="sos-grid"></div>
+    <div class="card chart">
+      <h2 id="sos-ctitle"></h2>
+      <p class="note" id="sos-cnote"></p>
+      <div class="legend" id="sos-legend"></div>
+      <div id="sos-chart"></div>
+    </div>
+  </div>
+
+  <div class="how" id="how">
+    <div>
+      <h2 class="big">How does it work?</h2>
+      <p class="lead">Surf apps often get the Belgian coast wrong. If you live in Brussels, a wrong forecast means a two-hour round trip for nothing. I trained machine learning models on five years of real measurements at sea to learn <b>when the forecast is wrong</b>, and correct it.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="no">1</div><h3>Data</h3><p>Hourly forecasts from Open-Meteo (2021–2026), and what was really measured: the Trapegeer wave buoy in front of Koksijde and the Nieuwpoort wind station. About 44,000 hours for waves and 50,000 for wind.</p></div>
+      <div class="step"><div class="no">2</div><h3>Models</h3><p>LightGBM models learn the mistakes of the forecast: one for wave height, two for wind and gusts. Trained on 2021–2023, tuned on 2024, tested once on 2025–2026, years the models never saw.</p></div>
+      <div class="step"><div class="no">3</div><h3>Decision</h3><p>The corrected forecast becomes one answer per day: surf, kite or skip. Twice a day this page updates itself with the newest forecast.</p></div>
+    </div>
+    <div class="duo">
+      <div class="card res">
+        <h3>Surf: the app overestimates the waves</h3>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Average error</div><div class="v"><s>19 cm</s> → 8 cm</div></div>
+          <div class="kpi"><div class="k">Useless trips (671 days)</div><div class="v"><s>96</s> → 4</div></div>
+        </div>
+        <div class="bars">
+<div class="bar"><span>App</span><div class="tr"><div class="fl" style="width:96%;background:#f97362"></div></div><span class="n">19.1 cm</span></div>
+<div class="bar"><span>App − fixed bias</span><div class="tr"><div class="fl" style="width:80%;background:#f5b544"></div></div><span class="n">15.9 cm</span></div>
+<div class="bar"><span>Lasso</span><div class="tr"><div class="fl" style="width:50%;background:#7cc9c2"></div></div><span class="n">10.1 cm</span></div>
+<div class="bar"><span>LightGBM</span><div class="tr"><div class="fl" style="width:42%;background:#14b8a6"></div></div><span class="n">8.3 cm</span></div>
+        </div>
+        <p class="cap">Average error on the test years 2025–2026. The app is about 21 cm too high on average, most with wind from land. A fixed correction helps a little; LightGBM cuts the error by more than half. The price: my model is careful and misses 23 good surf days (the app: 3).</p>
+      </div>
+      <div class="card res">
+        <h3>Kite: the app underestimates the wind</h3>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Wind error</div><div class="v"><s>4.1 kn</s> → 1.8 kn</div></div>
+          <div class="kpi"><div class="k">Missed kite days (629 days)</div><div class="v"><s>157</s> → 38</div></div>
+        </div>
+        <div class="bars">
+<div class="bar"><span>App: wind</span><div class="tr"><div class="fl" style="width:91%;background:#f97362"></div></div><span class="n">4.1 kn</span></div>
+<div class="bar"><span>Model: wind</span><div class="tr"><div class="fl" style="width:40%;background:#14b8a6"></div></div><span class="n">1.8 kn</span></div>
+<div class="bar"><span>App: gusts</span><div class="tr"><div class="fl" style="width:69%;background:#f97362"></div></div><span class="n">3.1 kn</span></div>
+<div class="bar"><span>Model: gusts</span><div class="tr"><div class="fl" style="width:51%;background:#14b8a6"></div></div><span class="n">2.3 kn</span></div>
+        </div>
+        <p class="cap">The forecast is about 3.7 knots too low at the beach, so the app often says "not enough wind". My model finds 119 extra kite days, at the cost of 24 more useless trips. Right decision on 90% of the days (the app: 75%).</p>
+      </div>
+    </div>
+    <div class="duo">
+      <div class="card">
+        <h3 style="margin:0">Kite days per month</h3>
+        <p class="cap" style="margin-top:4px">Share of days with at least 3 good kite hours (12–28 knots, no offshore wind), measured in Nieuwpoort 2021–2026. Surf days: only about 18% of all days.</p>
+        <div class="months" role="img" aria-label="Kite days per month, between 44 and 63 percent"><div style="height:63%" title="44%"></div><div style="height:66%" title="46%"></div><div style="height:63%" title="44%"></div><div style="height:90%" title="63%"></div><div style="height:87%" title="61%"></div><div style="height:83%" title="58%"></div><div style="height:84%" title="59%"></div><div style="height:87%" title="61%"></div><div style="height:67%" title="47%"></div><div style="height:64%" title="45%"></div><div style="height:67%" title="47%"></div><div style="height:67%" title="47%"></div></div>
+        <div class="mlab"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+        <p class="cap">About half of all days are kiteable, the most from April to August (about 60%).</p>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px">Good to know</h3>
+        <ul class="lims">
+          <li>The historical forecasts are model data per hour, not the exact forecast published a day before. Live forecasts can be less accurate.</li>
+          <li>This live page uses the surf model without buoy data (9.1 cm error instead of 8.3 cm), because buoy data is not available live.</li>
+          <li>A good surf or kite day is my own definition (surf 0.8–2.5 m, wind under 8 m/s; kite 12–28 knots, gusts up to 35).</li>
+          <li>Rare storms are hard to learn. Kiting can be dangerous: always check conditions and local rules yourself.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot">Model trained on 2021–2026 buoy data, average error about 9 cm (the app: about 19 cm). Kite advice uses my wind model, trained on the Nieuwpoort wind station. Ratings are rules of thumb; days further ahead are less certain. Always check local kite zones and rules.<br>Weather data by <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a> (CC BY 4.0). Models trained with measurements of the Meetnet Vlaamse Banken (Vlaamse Hydrografie). Non-commercial student project.</div>
+</div>
