@@ -15,7 +15,8 @@ LAT, LON = cfg["LAT"], cfg["LON"]
 surf_model = lgb.Booster(model_file="models/surf_model.txt")
 speed_model = lgb.Booster(model_file="models/wind_speed_model.txt")
 gust_model = lgb.Booster(model_file="models/wind_gust_model.txt")
-APP_TEMPLATE = open("template.html").read()
+# the page template is split in three parts (style, page, script) to keep the files small
+APP_TEMPLATE = "".join(open(f"template/{n}").read() for n in ["1_style.html", "2_page.html", "3_script.html"])
 
 
 def wind_features(d):
