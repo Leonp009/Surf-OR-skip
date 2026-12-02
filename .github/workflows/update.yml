@@ -26,6 +26,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: Unpack models (uploaded as a zip from Google Drive)
+        run: |
+          cd models
+          for z in *.zip; do [ -f "$z" ] && unzip -o "$z"; done
+          ls -la
       - run: python build.py
       - uses: actions/upload-pages-artifact@v3
         with:
